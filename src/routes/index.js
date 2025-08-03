@@ -1,0 +1,51 @@
+// src/routes/index.js or similar
+
+import { createRouter, createWebHistory } from 'vue-router'
+import Login from '../pages/Login.vue'
+import Dashboard from '../pages/Dashboard.vue'
+import DashboardLayout from '../layouts/DashboardLayout.vue'
+import AuthLayout from '../layouts/AuthLayout.vue'
+import { authStore } from '../store/authStore'
+const routes = [
+  {
+    path: '/',
+    component: DashboardLayout,
+    children: [ 
+      { path: '', name: 'Dashboard', component: Dashboard, meta: { isProtected: true } },
+      {
+        path: '/dashboard',
+        component: Dashboard,
+        meta: { isProtected: false }
+      },      
+    ]
+  },
+  {
+    path: '/auth',
+    component: AuthLayout,
+    children: [{
+      path: "login",
+      name: "Login",
+      component: Login
+    }]
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+router.beforeEach((to, from, next) => {
+  const auth = authStore();
+  if (to.meta.isProtected && !auth.token) {
+    next('/auth/login');
+  }
+  else if (to.path === '/auth/login' && auth.token) {
+    next('/dashboard');
+  }
+  else {
+    next();
+  }
+});
+
+
+export default router
